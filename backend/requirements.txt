@@ -1,0 +1,6 @@
+# Versiones exactas instaladas en venv/ el 2026-11-20 (Hito 1).
+# Reinstalar con: .\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+psycopg[binary]==3.3.9
+Pillow==13.0.0
+django-storages[s3]==1.14.6
+boto3==1.44.8
