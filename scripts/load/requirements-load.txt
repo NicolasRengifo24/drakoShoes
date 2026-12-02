@@ -1,0 +1,9 @@
+# Tooling de pruebas de carga (solo desarrollo). NO es dependencia de la app.
+# No se instala con backend/requirements.txt.
+#
+# Instalar en el venv local:
+#   .\venv\Scripts\python.exe -m pip install -r scripts\load\requirements-load.txt
+#
+# Rangos conservadores: no se fijan versiones exactas no verificadas en este repo.
+locust>=2.20,<3
+waitress>=3.0,<4
