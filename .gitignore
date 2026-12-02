@@ -1,0 +1,54 @@
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+!.env*.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Django
+/staticfiles/
+/media/
+db.sqlite3
+*.sqlite3
+
+# Node / frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# Herramientas / artefactos locales
+scripts/load/results/
+.lighthouse*/
+.mcp-lighthouse*/
+.mcp-*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Cobertura / temporales
+.coverage
+htmlcov/
+*.tmp
+*.temp
