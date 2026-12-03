@@ -242,27 +242,21 @@ Criterios sugeridos por escenario (calibrar con baseline):
    `drako-staging`.
 2. **Añadir PostgreSQL de staging.** Crea el servicio PostgreSQL dentro del
    proyecto staging y copia su `DATABASE_URL`.
-3. **Crear el servicio web Django.** Conecta el repositorio y define el comando
-   de arranque (Railway/Linux usa Gunicorn):
+3. **Crear el servicio web Django.** Conecta el repositorio. Nixpacks toma
+   `.python-version` de la raíz (`3.12`, requerido por Django 6.1.3, que exige
+   `>=3.12`) e instala dependencias siguiendo la cadena de requirements:
 
    ```text
-   gunicorn backend.wsgi:application --workers 2 --threads 2 --timeout 60 --bind 0.0.0.0:$PORT
+   requirements.txt (raíz) -> backend/requirements-deploy.txt -> backend/requirements.txt
    ```
 
-   **Importante:** `backend/requirements.txt` NO declara Django ni DRF (solo
-   `psycopg`, `Pillow`, `django-storages` y `boto3`). Para desplegar en Railway
-   instala también Django, DRF y gunicorn. Comando de build completo, con las
-   versiones reales del `venv`:
+   El comando de arranque queda definido en `railway.json` (migraciones,
+   estáticos y Gunicorn con `gthread`):
 
    ```text
-   pip install -r backend/requirements.txt "Django==6.1.3" "djangorestframework==3.18.3" gunicorn
+   python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --worker-class gthread --workers 2 --threads 4 --timeout 120
    ```
 
-   No se añaden Django ni DRF a `backend/requirements.txt` en este hito. Si
-   prefieres fijar versiones, crea un `backend/requirements-deploy.txt` que
-   incluya `-r requirements.txt`, `Django==6.1.3`,
-   `djangorestframework==3.18.3` y `gunicorn`, y úsalo en el build; no mezcles
-   ambas vías.
    `gunicorn` es solo para Linux/Railway; **no funciona en Windows** (en local
    usa `waitress`).
 4. **Configurar variables de entorno del servicio web:**
@@ -270,8 +264,10 @@ Criterios sugeridos por escenario (calibrar con baseline):
    - `DATABASE_URL`: la del PostgreSQL staging.
    - `DJANGO_DEBUG=0`.
    - `DJANGO_SECRET_KEY`: una clave propia de staging, distinta de prod.
-   - `DJANGO_ALLOWED_HOSTS`: hostname público de Railway
-     (`<servicio>.up.railway.app`) y, si aplica, el dominio de staging.
+   - `DJANGO_ALLOWED_HOSTS`: debe incluir el hostname exacto que Railway usa
+     para el healthcheck (`<servicio>.up.railway.app`), además de cualquier
+     dominio de staging. Si falta ese host, el healthcheck falla y el deploy se
+     marca como caído.
    - `USE_R2=1` con bucket/prefijo de staging y sus `R2_*`; nunca el bucket de
      producción.
 5. **Configurar Usage Hard Limit.** En el plan Hobby, fija un límite duro de

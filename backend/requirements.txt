@@ -4,3 +4,5 @@ psycopg[binary]==3.3.9
 Pillow==13.0.0
 django-storages[s3]==1.14.6
 boto3==1.44.8
+# Requerido por WhiteNoiseMiddleware y CompressedManifestStaticFilesStorage.
+whitenoise>=6.8,<7
