@@ -115,3 +115,10 @@ pm run build OK; manage.py check OK; makemigrations --check --dry-run catalog OK
 - **Impacto:** ~19→3 requests por montaje con 200 productos; ~44→3 con 500 (2 con caché).
 - **Verificación ejecutada y limitaciones:** `check` OK; `makemigrations --check` sin cambios; `test backend.catalog` 71/71 OK; `npm run lint` sin findings; `npm run build` OK. Observación menor: tallas con espacios dobles se normalizan en lectura pero `?talla=` compara el valor almacenado; caché de sesión no se invalida tras cambios admin.
 - **Siguiente paso:** staging Railway.
+
+## 2026-12-03 — Preparación de staging en Railway
+
+- Resultado y alcance: preparación del despliegue staging con Nixpacks, Python `3.12`, requirements raíz y de deploy, start `migrate` + `collectstatic` + `gunicorn` gthread, healthcheck `/api/products/`, `STATIC_ROOT`/WhiteNoise y storage condicional; `docs/load-testing.md` §6 actualizada. Sin cambios de lógica de negocio.
+- Decisiones nuevas o reemplazadas: R2 de staging aprobado (`USE_R2=1`); deploy vía GitHub. Sin deploy real aún y frontend staging no desplegado (solo API para pruebas de carga); Hito 4 (CSRF/CORS/cookies Secure) sigue pendiente.
+- Verificación ejecutada y limitaciones: `check` OK en dev y con `DEBUG=0`; `makemigrations --check` sin cambios; `test backend.catalog` 71/71 OK; `collectstatic --dry-run` 157 archivos en dev y prod; `railway.json` JSON válido. Pendiente incluir el hostname exacto del healthcheck en `DJANGO_ALLOWED_HOSTS` y ejecutar smoke/load test real.
+- Referencias: commit `e18fd15`, `.python-version`, `requirements.txt`, `backend/requirements-deploy.txt`, `railway.json`, `backend/settings.py`, `backend/requirements.txt`, `docs/load-testing.md`, `MEMORY.md`.

@@ -88,3 +88,12 @@
 - **Referencias:** `scripts/load/locustfile.py`, evidencia en `scripts/load/results/` (`smoke_*`, `baseline_*`, `carga50_*`, `admin_uploads_*`, logs `locust_*`/`waitress_8010*`).
 - **Siguiente paso:** staging en Railway con hard limit de recursos.
 
+## Preparación Railway staging (2026-12-03)
+
+- Estado: hito de preparación implementado, validado, commiteado y pusheado (`e18fd15`).
+- Archivos: `.python-version` (`3.12`), `requirements.txt` raíz, `backend/requirements-deploy.txt`, `railway.json`, `backend/settings.py` (STATIC_ROOT + WhiteNoise + storage condicional), `backend/requirements.txt` (whitenoise), `docs/load-testing.md` §6 actualizada.
+- Deploy: Nixpacks; start `migrate` + `collectstatic` + `gunicorn backend.wsgi:application --worker-class gthread --workers 2 --threads 4 --timeout 120`; healthcheck `/api/products/`; R2 staging aprobado (USE_R2=1); GitHub deploy.
+- Validación: `check` OK dev y DEBUG=0; `makemigrations --check` sin cambios; `test backend.catalog` 71/71 OK; `collectstatic --dry-run` 157 archivos dev/prod; `railway.json` JSON OK.
+- Limitaciones/pendientes: no deploy real aún; `DJANGO_ALLOWED_HOSTS` debe incluir hostname exacto del healthcheck; frontend staging no desplegado (solo API para carga); Hito 4 (CSRF/CORS/cookies Secure) sigue pendiente; `whitenoise` declarado también en base (duplicado inofensivo con deploy requirements).
+- Siguiente paso: crear proyecto Railway, PostgreSQL, R2 staging, variables, deploy y smoke/load test.
+
