@@ -1,6 +1,7 @@
 /** Combinaciones de color del dashboard: una principal + imágenes por combinación. */
 
 import { useState } from 'react'
+import { hexColor } from '../colores'
 import type { CombinacionAdmin, ImagenAdmin } from './apiAdmin'
 import { SeccionImagenes } from './SeccionImagenes'
 import {
@@ -21,6 +22,7 @@ interface Props {
     localId: string,
     cambios: Partial<Pick<BorradorCombinacion, 'nombre' | 'es_principal' | 'orden'>>,
   ) => ResultadoCombinacion
+  onMover: (localId: string, direccion: -1 | 1) => void
   onQuitar: (localId: string) => ResultadoCombinacion
   onImagenes: (imagenes: ImagenAdmin[]) => void
   onArchivos: (archivos: ImagenPendiente[]) => void
@@ -47,6 +49,10 @@ function idServidor(
   return porNombre?.id ?? null
 }
 
+function colorDe(nombre: string): string {
+  return hexColor(nombre.split('/')[0]?.trim() ?? nombre) ?? hexColor(nombre.trim()) ?? '#8a8a8a'
+}
+
 /** Espejo de `SeccionTallas`: alta local, sin id de servidor hasta guardar. */
 export function SeccionCombinaciones({
   combinaciones,
@@ -56,6 +62,7 @@ export function SeccionCombinaciones({
   archivos,
   onAnadir,
   onActualizar,
+  onMover,
   onQuitar,
   onImagenes,
   onArchivos,
@@ -108,10 +115,14 @@ export function SeccionCombinaciones({
       )
       if (combinacion.es_principal && nuevaPrincipal) {
         setAviso(
-          `Combinación "${combinacion.nombre}" quitada del borrador; nueva principal: "${nuevaPrincipal.nombre}".`,
+          `Combinación "${combinacion.nombre}" quitada; nueva principal: "${nuevaPrincipal.nombre}".`,
         )
       }
     }
+  }
+
+  function mover(localId: string, direccion: -1 | 1): void {
+    onMover(localId, direccion)
   }
 
   const principales = combinaciones.filter((combinacion) => combinacion.es_principal).length
@@ -120,14 +131,13 @@ export function SeccionCombinaciones({
     <fieldset className="admin-formulario__seccion">
       <legend>Combinaciones de color</legend>
       <p className="admin-nota">
-        Etiquetas libres hasta 60 caracteres: «Blanco/Azul», «Negros» o «Verde/Amarillo».
-        Debe quedar exactamente una combinación principal; las imágenes se gestionan
-        dentro de cada combinación.
+        Nombre visible para el cliente (ej. “Negro/Rojo”, “Blanco/Azul”). Debe haber una sola
+        combinación principal: define portada y la que se muestra primero en el detalle.
       </p>
       <p className="admin-nota" role="status" aria-live="polite">
         {principales === 1
           ? `${combinaciones.length} combinación(es) · principal definida.`
-          : 'Marca una combinación como principal.'}
+          : 'Selecciona una combinación principal.'}
       </p>
 
       <div className="admin-tallas__alta" role="group" aria-label="Añadir una combinación">
@@ -137,9 +147,9 @@ export function SeccionCombinaciones({
             id="pe-combinacion-nueva"
             value={entrada}
             maxLength={60}
-            placeholder="Ej. Blanco/Azul"
+            placeholder="Ej. Negro/Rojo"
             aria-invalid={errorNueva ? true : undefined}
-            aria-describedby={errorNueva ? ID_NUEVA_ERROR : undefined}
+            aria-describedby={errorNueva ? ID_NUEVA_ERROR : 'pe-combinacion-nueva-nota'}
             onChange={(evento) => {
               const valor = evento.target.value
               setEntrada(valor)
@@ -156,7 +166,7 @@ export function SeccionCombinaciones({
             }}
           />
           <span className="admin-nota" id="pe-combinacion-nueva-nota">
-            Hasta 60 caracteres. Se guarda al guardar el producto.
+            Máx. 60 caracteres. Se guarda al guardar el producto.
           </span>
         </div>
         <button className="boton boton--secundario" type="button" onClick={anadir}>
@@ -184,10 +194,16 @@ export function SeccionCombinaciones({
           const archivosDeCombinacion = archivos.filter(
             (archivo) => archivo.combinacionLocalId === combinacion.localId,
           )
+          const totalImagenes = imagenesDeCombinacion.length + archivosDeCombinacion.length
           return (
             <li className="admin-combinaciones__item" key={combinacion.localId}>
               <div className="admin-combinaciones__cabecera">
-                <div className="campo">
+                <span
+                  className="color-dot"
+                  style={{ backgroundColor: colorDe(combinacion.nombre) }}
+                  aria-hidden="true"
+                />
+                <div className="campo admin-combinaciones__nombre">
                   <label htmlFor={`pe-combinacion-${indice}`}>
                     Combinación {indice + 1}
                   </label>
@@ -196,6 +212,7 @@ export function SeccionCombinaciones({
                     key={`${combinacion.localId}-${combinacion.nombre}`}
                     defaultValue={combinacion.nombre}
                     maxLength={60}
+                    placeholder="Ej. Negro/Rojo"
                     aria-invalid={erroresFila[combinacion.localId] ? true : undefined}
                     aria-describedby={
                       erroresFila[combinacion.localId] ? idError : undefined
@@ -217,41 +234,61 @@ export function SeccionCombinaciones({
                     }}
                   />
                 </div>
-                <div className="campo campo--check">
+                <div className="campo campo--check admin-combinaciones__principal">
                   <label htmlFor={`pe-combinacion-principal-${indice}`}>
                     <input
                       id={`pe-combinacion-principal-${indice}`}
-                      type="checkbox"
+                      type="radio"
+                      name="combinacion-principal"
                       checked={combinacion.es_principal}
-                      onChange={(evento) => {
-                        const resultado = onActualizar(combinacion.localId, {
-                          es_principal: evento.target.checked,
-                        })
-                        if (!aplicar(resultado, combinacion.localId)) {
-                          evento.target.checked = combinacion.es_principal
-                        }
+                      onChange={() => {
+                        if (combinacion.es_principal) return
+                        aplicar(
+                          onActualizar(combinacion.localId, { es_principal: true }),
+                          combinacion.localId,
+                        )
                       }}
                     />
                     Principal
                   </label>
                 </div>
-                <button
-                  className="boton boton--secundario"
-                  type="button"
-                  onClick={() => quitar(combinacion)}
-                >
-                  Quitar
-                </button>
+                <div className="admin-combinaciones__acciones-fila">
+                  <button
+                    className="boton boton--secundario"
+                    type="button"
+                    aria-label={`Subir combinación ${combinacion.nombre || indice + 1}`}
+                    disabled={indice === 0}
+                    onClick={() => mover(combinacion.localId, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    className="boton boton--secundario"
+                    type="button"
+                    aria-label={`Bajar combinación ${combinacion.nombre || indice + 1}`}
+                    disabled={indice === combinaciones.length - 1}
+                    onClick={() => mover(combinacion.localId, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    className="boton boton--secundario"
+                    type="button"
+                    onClick={() => quitar(combinacion)}
+                  >
+                    Quitar
+                  </button>
+                </div>
               </div>
               {erroresFila[combinacion.localId] ? (
                 <p className="admin-error" id={idError} role="alert">
                   {erroresFila[combinacion.localId]}
                 </p>
               ) : null}
-              <details className="admin-combinaciones__imagenes">
+              <details className="admin-combinaciones__imagenes" open={combinacion.es_principal}>
                 <summary>
-                  Imágenes de {combinacion.nombre || 'esta combinación'} (
-                  {imagenesDeCombinacion.length + archivosDeCombinacion.length})
+                  Imágenes de {combinacion.nombre || 'esta combinación'} ({totalImagenes})
+                  {totalImagenes === 0 ? ' — sin imágenes' : ''}
                 </summary>
                 <SeccionImagenes
                   productoId={productoId}

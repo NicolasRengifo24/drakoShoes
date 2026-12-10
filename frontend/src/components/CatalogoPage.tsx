@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   construirQuery,
   esAbort,
+  leerPagina,
   listarProductos,
-  listarSiguiente,
   listarTallas,
 } from '../api'
 import { COLORES, hexColor } from '../colores'
@@ -89,6 +89,7 @@ export function CatalogoPage({
   navegar: Navegar
 }) {
   const filtros = useMemo(() => leerFiltros(search), [search])
+  const paginaActual = useMemo(() => leerPagina(search), [search])
   const hayFiltros = Boolean(
     filtros.genero || filtros.talla || filtros.precio || filtros.color || filtros.estilo,
   )
@@ -96,15 +97,14 @@ export function CatalogoPage({
   const [productos, setProductos] = useState<ProductoList[]>([])
   const [tallasPublicas, setTallasPublicas] = useState<string[]>([])
   const [count, setCount] = useState(0)
-  const [next, setNext] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
-  const [cargandoMas, setCargandoMas] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [errorMas, setErrorMas] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
   const [orden, setOrden] = useState<OrdenPrecio>('relevancia')
   const [drawerAbierto, setDrawerAbierto] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
+  const porPagina = 12
+  const totalPaginas = Math.max(1, Math.ceil(count / porPagina))
 
   useReveal(mainRef)
 
@@ -113,11 +113,10 @@ export function CatalogoPage({
   useEffect(() => {
     const controller = new AbortController()
 
-    listarProductos(construirQuery(leerFiltros(search)), controller.signal)
+    listarProductos(construirQuery(leerFiltros(search), leerPagina(search)), controller.signal)
       .then((pagina: RespuestaPaginada<ProductoList>) => {
         setProductos(pagina.results)
         setCount(pagina.count)
-        setNext(pagina.next)
       })
       .catch((causa: unknown) => {
         if (esAbort(causa)) return
@@ -163,7 +162,7 @@ export function CatalogoPage({
   }
 
   const cambiar = (parcial: Partial<FiltrosCatalogo>) => {
-    onFiltrosChange(construirQuery({ ...filtros, ...parcial }))
+    onFiltrosChange(construirQuery({ ...filtros, ...parcial }, 1))
     setDrawerAbierto(false)
   }
 
@@ -180,19 +179,10 @@ export function CatalogoPage({
   const limpiar = () =>
     cambiar({ genero: '', talla: '', precio: '', color: '', estilo: '' })
 
-  const cargarMas = async () => {
-    if (!next || cargandoMas) return
-    setCargandoMas(true)
-    setErrorMas(null)
-    try {
-      const pagina = await listarSiguiente(next)
-      setProductos((previos) => [...previos, ...pagina.results])
-      setNext(pagina.next)
-    } catch (causa: unknown) {
-      if (!esAbort(causa)) setErrorMas(mensajeError(causa))
-    } finally {
-      setCargandoMas(false)
-    }
+  const irAPagina = (pagina: number) => {
+    const segura = Math.min(Math.max(1, pagina), totalPaginas)
+    onFiltrosChange(construirQuery(filtros, segura))
+    bajarAlCatalogo()
   }
 
   // El backend no soporta `ordering`: el orden se aplica solo a lo ya cargado.
@@ -357,29 +347,37 @@ export function CatalogoPage({
                 ))}
               </ul>
 
-              <p className="paginacion__info">
-                Mostrando {productos.length} de {count}
-              </p>
-              {orden !== 'relevancia' && (
-                <p className="paginacion__nota">
-                  El orden por precio se aplica a los resultados cargados.
+              <nav className="paginacion" aria-label="Paginación de productos">
+                <p className="paginacion__info">
+                  Mostrando {productos.length} de {count} · Página {Math.min(paginaActual, totalPaginas)} de {totalPaginas}
                 </p>
-              )}
-              {errorMas && (
-                <p className="paginacion__error" role="alert">
-                  No pudimos cargar más productos. {errorMas}
-                </p>
-              )}
-              {next && (
-                <button
-                  type="button"
-                  className="boton boton--primario paginacion__mas"
-                  onClick={cargarMas}
-                  disabled={cargandoMas}
-                >
-                  {cargandoMas ? 'Cargando…' : 'Cargar más'}
-                </button>
-              )}
+                {orden !== 'relevancia' && (
+                  <p className="paginacion__nota">
+                    El orden por precio se aplica a los productos de esta página.
+                  </p>
+                )}
+                <div className="paginacion__controles">
+                  <button
+                    type="button"
+                    className="boton boton--secundario"
+                    onClick={() => irAPagina(paginaActual - 1)}
+                    disabled={paginaActual <= 1}
+                  >
+                    Anterior
+                  </button>
+                  <span className="paginacion__estado" aria-live="polite">
+                    {Math.min(paginaActual, totalPaginas)} / {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    className="boton boton--primario"
+                    onClick={() => irAPagina(paginaActual + 1)}
+                    disabled={paginaActual >= totalPaginas}
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </nav>
             </>
           )}
         </section>

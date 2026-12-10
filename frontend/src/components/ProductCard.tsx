@@ -5,7 +5,7 @@ import { ETIQUETA_ESTILO } from '../types'
 import type { ProductoList } from '../types'
 
 function colorDe(nombre: string): string {
-  return hexColor(nombre) ?? '#3E696D'
+  return hexColor(nombre) ?? '#8a8a8a'
 }
 
 export function ProductCard({
@@ -16,8 +16,11 @@ export function ProductCard({
   navegar: Navegar
 }) {
   const href = `/producto/${encodeURIComponent(producto.slug)}`
+  const combinaciones = producto.combinaciones ?? []
+  const visibles = combinaciones.length > 0 ? combinaciones : [{ id: 0, nombre: producto.color_nombre, es_principal: true }]
+  const extra = visibles.length - 2
   const alt = `${producto.nombre}${
-    producto.color_nombre ? ` en color ${producto.color_nombre}` : ''
+    producto.color_nombre ? ` en ${producto.color_nombre}` : ''
   }`
 
   return (
@@ -41,24 +44,17 @@ export function ProductCard({
           <p className="producto-card__estilo">{ETIQUETA_ESTILO[producto.estilo]}</p>
           <h3 className="producto-card__nombre">{producto.nombre}</h3>
           <p className="producto-card__colores">
-            <span className="color-chip">
-              <span
-                className="color-dot"
-                style={{ backgroundColor: colorDe(producto.color_nombre) }}
-                aria-hidden="true"
-              />
-              {producto.color_nombre}
-            </span>
-            {producto.color_secundario ? (
-              <span className="color-chip">
+            {visibles.slice(0, 2).map((combinacion) => (
+              <span className="color-chip" key={combinacion.id}>
                 <span
                   className="color-dot"
-                  style={{ backgroundColor: colorDe(producto.color_secundario) }}
+                  style={{ backgroundColor: colorDe(combinacion.nombre) }}
                   aria-hidden="true"
                 />
-                {producto.color_secundario}
+                {combinacion.nombre}
               </span>
-            ) : null}
+            ))}
+            {extra > 0 ? <span className="admin-nota">+{extra}</span> : null}
           </p>
           <p className="producto-card__precio">
             {formatearPrecio(producto.precio_cop)}

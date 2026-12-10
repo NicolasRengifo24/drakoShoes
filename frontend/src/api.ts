@@ -72,7 +72,10 @@ async function pedir<T>(url: string, signal?: AbortSignal): Promise<T> {
  * `max_price` y `page`. Los extremos de precio son inclusivos (gte/lte).
  * Las marcas son dato interno: no hay endpoint público ni filtro `marca`.
  */
-export function construirQuery(filtros: FiltrosCatalogo): string {
+export function construirQuery(
+  filtros: FiltrosCatalogo,
+  pagina = 1,
+): string {
   const params = new URLSearchParams()
   if (filtros.genero) params.set('genero', filtros.genero)
   if (filtros.talla) params.set('talla', filtros.talla)
@@ -85,9 +88,15 @@ export function construirQuery(filtros: FiltrosCatalogo): string {
     params.set('max_price', '150000')
   }
   if (filtros.precio === '150000-mas') params.set('min_price', '150000')
+  if (pagina > 1) params.set('page', String(pagina))
 
   const query = params.toString()
   return query ? `?${query}` : ''
+}
+
+export function leerPagina(search: string): number {
+  const valor = Number(new URLSearchParams(search).get('page') ?? '1')
+  return Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 1
 }
 
 function normalizarProducto(producto: ProductoList): ProductoList {

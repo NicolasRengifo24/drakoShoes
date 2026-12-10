@@ -46,6 +46,7 @@ interface Props {
     localId: string,
     cambios: Partial<Pick<BorradorCombinacion, 'nombre' | 'es_principal' | 'orden'>>,
   ) => ResultadoCombinacion
+  onMoverCombinacion: (localId: string, direccion: -1 | 1) => void
   onQuitarCombinacion: (localId: string) => ResultadoCombinacion
   onVariantes: (variantes: VarianteAdmin[]) => void
   onImagenes: (imagenes: ImagenAdmin[]) => void
@@ -78,6 +79,7 @@ export function ProductoEditor({
   onQuitarTalla,
   onAnadirCombinacion,
   onActualizarCombinacion,
+  onMoverCombinacion,
   onQuitarCombinacion,
   onVariantes,
   onImagenes,
@@ -134,20 +136,21 @@ export function ProductoEditor({
           : 'El estado activo existente se conserva hasta que decidas publicarlo o desactivarlo.'}
       </p>
 
-      <p className="admin-preview-imagen">
-        <span className="admin-nota">Portada guardada:</span>{' '}
+      <div className="admin-preview-producto">
+        <span className="admin-preview-producto__etiqueta">Imagen actual</span>
         {urlImagenGuardada ? (
-          <img
-            src={urlImagenGuardada}
-            alt={`Imagen de ${nombreImagenGuardada}`}
-            loading="lazy"
-            width={48}
-            height={48}
-          />
+          <figure className="admin-preview-producto__figura">
+            <img
+              src={urlImagenGuardada}
+              alt={`Imagen de ${nombreImagenGuardada}`}
+              loading="lazy"
+            />
+            <figcaption className="admin-nota">{nombreImagenGuardada || 'Producto'}</figcaption>
+          </figure>
         ) : (
-          <span className="admin-nota">Sin imagen guardada</span>
+          <p className="admin-preview-producto__vacia">Sin imagen guardada. Sube una en la combinación principal.</p>
         )}
-      </p>
+      </div>
 
       <div className="admin-dashboard">
         <div className="admin-dashboard__bloques">
@@ -247,6 +250,7 @@ export function ProductoEditor({
             archivos={archivos}
             onAnadir={onAnadirCombinacion}
             onActualizar={onActualizarCombinacion}
+            onMover={onMoverCombinacion}
             onQuitar={onQuitarCombinacion}
             onImagenes={onImagenes}
             onArchivos={onArchivos}
@@ -300,7 +304,7 @@ export function ProductoEditor({
               disabled={guardando || (idGuardado !== null && pendientes.length > 0)}
               aria-describedby="pe-publicar-nota"
             >
-              {guardando ? 'Guardando…' : 'Guardar'}
+              {guardando ? 'Guardando…' : editando === 'nuevo' ? 'Guardar' : 'Actualizar'}
             </button>
             <button
               className="boton boton--secundario"

@@ -184,7 +184,7 @@ input {
   }
 }
 
-/* Botones y enlaces de acción */
+/* Botones y enlaces de acci├│n */
 .boton {
   display: inline-flex;
   align-items: center;
@@ -225,7 +225,7 @@ input {
   background: var(--crema);
 }
 
-/* Catálogo */
+/* Cat├ílogo */
 .catalogo__intro {
   margin-bottom: 24px;
 }
@@ -925,7 +925,7 @@ input {
 }
 
 /* ============================================================
-   Panel administrativo (/admin-react/) — misma paleta Drako
+   Panel administrativo (/drakoadm/) ÔÇö misma paleta Drako
    ============================================================ */
 
 .admin-main {
@@ -1346,7 +1346,7 @@ input {
 }
 
 /* ============================================================
-   Hito 5 — tema oscuro urbano (tienda + admin) y landing
+   Hito 5 ÔÇö tema oscuro urbano (tienda + admin) y landing
    ============================================================ */
 
 :root {
@@ -1407,7 +1407,7 @@ option {
   color: #C9B9A8;
 }
 
-/* Cabecera y navegación */
+/* Cabecera y navegaci├│n */
 .site-header {
   position: sticky;
   top: 0;
@@ -1582,7 +1582,7 @@ option {
   background: var(--superficie-clara);
 }
 
-/* Catálogo público */
+/* Cat├ílogo p├║blico */
 .catalogo {
   max-width: none;
   padding: 0;
@@ -1687,7 +1687,7 @@ option {
   border-color: var(--borde);
 }
 
-/* El área de imagen se mantiene clara: las zapatillas no desaparecen. */
+/* El ├írea de imagen se mantiene clara: las zapatillas no desaparecen. */
 .producto-card__media,
 .galeria__principal,
 .galeria__thumb,
@@ -2070,7 +2070,7 @@ option {
   border-color: var(--borde);
 }
 
-/* Landing: hero con vídeo en loop y póster estático como respaldo */
+/* Landing: hero con v├¡deo en loop y p├│ster est├ítico como respaldo */
 .hero {
   position: relative;
   min-height: 100vh;
@@ -2162,7 +2162,7 @@ option {
   align-items: center;
   background: rgba(0, 0, 0, 0.82);
   border-bottom: 1px solid var(--borde);
-  /* Sin sticky ni blur: el header es la única barra fija. */
+  /* Sin sticky ni blur: el header es la ├║nica barra fija. */
 }
 
 .explorar__titulo {
@@ -2322,7 +2322,7 @@ option {
 }
 
 /* ============================================================
-   Rediseño urbano — tipografía, tema claro y carrusel
+   Redise├▒o urbano ÔÇö tipograf├¡a, tema claro y carrusel
    ============================================================ */
 :root[data-theme='light'] {
   --bg: #F3E8D3;
@@ -2637,7 +2637,7 @@ body {
   }
 }
 
-/* Categorías rápidas: género + estilo, sin marcas de terceros. */
+/* Categor├¡as r├ípidas: g├®nero + estilo, sin marcas de terceros. */
 .categorias [role='group'] + [role='group'] {
   margin-top: 18px;
 }
@@ -2652,7 +2652,7 @@ body {
 }
 
 /* ============================================================
-   Hito 7 — dashboard integrado de productos
+   Hito 7 ÔÇö dashboard integrado de productos
    ============================================================ */
 
 .admin-formulario__seccion {
@@ -2794,7 +2794,7 @@ body {
   min-height: 44px;
 }
 
-/* Hito A — combinaciones de color con imágenes anidadas. */
+/* Hito A ÔÇö combinaciones de color con im├ígenes anidadas. */
 .admin-combinaciones__lista {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2933,3 +2933,25 @@ body {
     box-shadow: none;
   }
 }
+.admin-combinaciones__acciones-fila { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.admin-combinaciones__nombre { min-width: 220px; flex: 1 1 260px; }
+.admin-combinaciones__principal { min-width: 110px; }
+.admin-ayuda-campo { display:block; margin-top:4px; font-size: .85rem; color: var(--texto-suave); }
+.selector-color__opcion { min-width: 44px; }
+
+.admin-preview-producto { margin: 0 0 16px; padding: 12px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.admin-preview-producto__etiqueta { display:block; margin-bottom: 8px; font-size: .85rem; font-weight: 700; color: var(--texto-suave); }
+.admin-preview-producto__figura { margin: 0; }
+.admin-preview-producto__figura img { display:block; width: min(100%, 320px); max-height: 320px; object-fit: contain; border-radius: 10px; border: 1px solid var(--borde); background: #fff; }
+.admin-preview-producto__figura figcaption { margin-top: 6px; }
+.admin-preview-producto__vacia { margin: 0; padding: 18px; border: 1px dashed var(--borde); border-radius: 10px; color: var(--texto-suave); }
+@media (max-width: 720px) {
+  .admin-preview-producto__figura img { width: 100%; max-width: none; max-height: 56vw; }
+  .admin-formulario__seccion { padding: 12px; }
+  .admin-combinaciones__cabecera { align-items: stretch; }
+}
+
+.paginacion { margin-top: 20px; display: grid; gap: 10px; }
+.paginacion__controles { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.paginacion__estado { min-width: 56px; text-align: center; font-weight: 700; }
+@media (max-width: 640px) { .paginacion__controles .boton { flex: 1 1 120px; } .paginacion__estado { order: -1; width: 100%; } }

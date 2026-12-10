@@ -21,7 +21,7 @@ const VISTAS: { clave: VistaAdmin; etiqueta: string }[] = [
 ]
 
 function vistaDesdeRuta(pathname: string): VistaAdmin {
-  const segmento = pathname.replace(/^\/admin-react\/?/, '').split('/')[0]
+  const segmento = pathname.replace(/^\/(?:drakoadm|admin-react)\/?/, '').split('/')[0]
   const encontrada = VISTAS.find((vista) => vista.clave === segmento)
   if (encontrada) return encontrada.clave
   // Las rutas legacy se redirigen a Productos con replaceState.
@@ -68,10 +68,10 @@ export function AdminApp() {
     registrarNoAutorizado(() => setUsuario(null))
     const alNavegar = () => setVista(vistaDesdeRuta(window.location.pathname))
     window.addEventListener('popstate', alNavegar)
-    // Redirige rutas legacy a /admin-react/productos con replaceState.
-    const segmento = window.location.pathname.replace(/^\/admin-react\/?/, '').split('/')[0]
-    if (segmento === 'variantes' || segmento === 'imagenes' || segmento === 'marcas') {
-      window.history.replaceState({}, '', '/admin-react/productos')
+    // Redirige rutas legacy a /drakoadm/productos con replaceState.
+    const segmento = window.location.pathname.replace(/^\/(?:drakoadm|admin-react)\/?/, '').split('/')[0]
+    if (segmento === 'variantes' || segmento === 'imagenes' || segmento === 'marcas' || /^\/admin-react(?:\/|$)/.test(window.location.pathname)) {
+      window.history.replaceState({}, '', '/drakoadm/productos')
     }
     // Carga asíncrona intencional: los setState de cargarMe ocurren tras await.
     // oxlint-disable-next-line react/set-state-in-effect
@@ -89,7 +89,7 @@ export function AdminApp() {
   }
 
   function navegar(destino: VistaAdmin, reemplazar = false): void {
-    const ruta = `/admin-react/${destino}`
+    const ruta = `/drakoadm/${destino}`
     if (reemplazar) window.history.replaceState({}, '', ruta)
     else window.history.pushState({}, '', ruta)
     setVista(destino)

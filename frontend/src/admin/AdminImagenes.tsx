@@ -15,6 +15,13 @@ function formularioVacio(): FormularioImagen {
   return { texto_alternativo: '', orden: '0', es_principal: false }
 }
 
+function sugerirAlt(nombreArchivo: string, combinacionNombre: string): string {
+  const nombre = combinacionNombre.trim()
+  if (nombre) return `Foto ${nombre}`.slice(0, 200)
+  const base = nombreArchivo.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim()
+  return (base || 'Foto del producto').slice(0, 200)
+}
+
 /** Libera la principal actual y restaura la anterior si falla el segundo PATCH. */
 async function guardarPrincipal(
   imagen: ImagenAdmin,
@@ -122,7 +129,7 @@ export function PanelImagenes({
             orden: String(imagen.orden),
             es_principal: imagen.es_principal,
           }
-        : formularioVacio(),
+        : { ...formularioVacio(), orden: String(imagenes.length + archivos.length) },
     )
   }
 
@@ -211,22 +218,65 @@ export function PanelImagenes({
             id={`${idPrefijo}-archivo`}
             type="file"
             accept="image/*"
-            onChange={(evento) => setArchivo(evento.target.files?.[0] ?? null)}
+            onChange={(evento) => {
+              const siguiente = evento.target.files?.[0] ?? null
+              if (!siguiente) {
+                setArchivo(null)
+                return
+              }
+              if (modo === 'dashboard' && !editando) {
+                const texto = sugerirAlt(siguiente.name, combinacionNombre)
+                const orden = Number(form.orden) || imagenes.length + archivos.length
+                onArchivos([
+                  ...archivos,
+                  {
+                    archivo: siguiente,
+                    texto_alternativo: texto,
+                    orden,
+                    es_principal: form.es_principal,
+                    combinacionLocalId,
+                    combinacionNombre,
+                  },
+                ])
+                setForm(formularioVacio())
+                setArchivo(null)
+                evento.target.value = ''
+                onError('')
+                return
+              }
+              setArchivo(siguiente)
+              if (!form.texto_alternativo.trim()) {
+                setForm((actual) => ({
+                  ...actual,
+                  texto_alternativo: sugerirAlt(siguiente.name, combinacionNombre),
+                  orden: actual.orden === '0' ? String(imagenes.length + archivos.length) : actual.orden,
+                }))
+              }
+            }}
           />
-          {editando ? (
-            <span className="admin-nota">Deja vacío para conservar el archivo actual.</span>
-          ) : null}
+          <span className="admin-nota">
+            {editando
+              ? 'Deja vacío para conservar el archivo actual.'
+              : modo === 'dashboard'
+                ? 'Selecciona una imagen y se añadirá automáticamente a la carga.'
+                : 'JPG/PNG/WebP. Se sube al guardar el producto (o al reintentar).'}
+          </span>
         </div>
         <div className="campo">
-          <label htmlFor={`${idPrefijo}-alt`}>Texto alternativo</label>
+          <label htmlFor={`${idPrefijo}-alt`}>Descripción de la foto (automática)</label>
           <input
             id={`${idPrefijo}-alt`}
             maxLength={200}
+            placeholder={`Ej. Foto ${combinacionNombre || 'del producto'}`}
+            aria-describedby={`${idPrefijo}-alt-ayuda`}
             value={form.texto_alternativo}
             onChange={(evento) =>
               setForm((actual) => ({ ...actual, texto_alternativo: evento.target.value }))
             }
           />
+          <span className="admin-nota" id={`${idPrefijo}-alt-ayuda`}>
+            Se completa sola al elegir la imagen. Solo cámbiala si quieres.
+          </span>
         </div>
         <div className="campo">
           <label htmlFor={`${idPrefijo}-orden`}>Orden</label>
@@ -236,10 +286,12 @@ export function PanelImagenes({
             min="0"
             step="1"
             value={form.orden}
+            aria-describedby={`${idPrefijo}-orden-ayuda`}
             onChange={(evento) =>
               setForm((actual) => ({ ...actual, orden: evento.target.value }))
             }
           />
+          <span className="admin-nota" id={`${idPrefijo}-orden-ayuda`}>0 = primera. Puedes ajustar para reordenar.</span>
         </div>
         <div className="campo campo--check">
           <label htmlFor={`${idPrefijo}-principal`}>
@@ -254,30 +306,32 @@ export function PanelImagenes({
             Imagen principal
           </label>
         </div>
-        <div className="admin-formulario__acciones">
-          <button
-            className="boton boton--secundario"
-            type="button"
-            disabled={
-              guardando ||
-              (modo === 'rescate' && (productoId === null || combinacionId === null))
-            }
-            onClick={() => void guardar()}
-          >
-            {guardando
-              ? 'Guardando…'
-              : modo === 'dashboard' && !editando
-                ? 'Añadir a la carga'
-                : editando
-                  ? 'Actualizar imagen'
-                  : 'Subir imagen'}
-          </button>
-          {editando ? (
-            <button type="button" className="boton boton--secundario" onClick={limpiar}>
-              Cancelar
+        {modo !== 'dashboard' || editando ? (
+          <div className="admin-formulario__acciones">
+            <button
+              className="boton boton--secundario"
+              type="button"
+              disabled={
+                guardando ||
+                (modo === 'rescate' && (productoId === null || combinacionId === null))
+              }
+              onClick={() => void guardar()}
+            >
+              {guardando ? 'Guardando…' : editando ? 'Actualizar imagen' : 'Subir imagen'}
             </button>
-          ) : null}
-        </div>
+            {editando ? (
+              <button type="button" className="boton boton--secundario" onClick={limpiar}>
+                Cancelar
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <p className="admin-nota" role="status" aria-live="polite">
+            {archivos.length > 0
+              ? `${archivos.length} imagen(es) lista(s) para subirse al guardar.`
+              : 'La imagen se añadirá automáticamente al seleccionarla.'}
+          </p>
+        )}
       </div>
 
       {archivos.length > 0 ? (

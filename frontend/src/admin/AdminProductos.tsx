@@ -64,6 +64,7 @@ export function AdminProductos({
     quitarTallaPersonalizada,
     anadirCombinacion,
     actualizarCombinacion,
+    moverCombinacion,
     quitarCombinacion,
     cerrar,
     eliminar,
@@ -362,6 +363,7 @@ export function AdminProductos({
             onQuitarTalla={quitarTallaPersonalizada}
             onAnadirCombinacion={anadirCombinacion}
             onActualizarCombinacion={actualizarCombinacion}
+            onMoverCombinacion={moverCombinacion}
             onQuitarCombinacion={quitarCombinacion}
             onVariantes={setVariantes}
             onImagenes={setImagenes}

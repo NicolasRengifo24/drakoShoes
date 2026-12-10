@@ -464,6 +464,21 @@ export function useProductoEditor({ borrador, onBorrador }: Params) {
     [borrador, onBorrador],
   )
 
+  const moverCombinacion = useCallback(
+    (localId: string, direccion: -1 | 1): void => {
+      if (!borrador) return
+      const actuales = [...borrador.form.combinaciones].sort((a, b) => a.orden - b.orden)
+      const indice = actuales.findIndex((combinacion) => combinacion.localId === localId)
+      const destino = indice + direccion
+      if (indice < 0 || destino < 0 || destino >= actuales.length) return
+      const [movida] = actuales.splice(indice, 1)
+      actuales.splice(destino, 0, movida)
+      const combinaciones = actuales.map((combinacion, orden) => ({ ...combinacion, orden }))
+      onBorrador({ ...borrador, form: { ...borrador.form, combinaciones } })
+    },
+    [borrador, onBorrador],
+  )
+
   const quitarCombinacion = useCallback(
     (localId: string): ResultadoCombinacion => {
       if (!borrador) {
@@ -532,6 +547,7 @@ export function useProductoEditor({ borrador, onBorrador }: Params) {
     quitarTallaPersonalizada,
     anadirCombinacion,
     actualizarCombinacion,
+    moverCombinacion,
     quitarCombinacion,
     cerrar,
     eliminar,

@@ -1,8 +1,7 @@
-/** Tallas del alta: multi-check CO + literales del borrador, mini-form y rescate legacy. */
+/** Tallas del alta: multi-check CO + literales del borrador. */
 
 import { useEffect, useRef, useState } from 'react'
 import type { VarianteAdmin } from './apiAdmin'
-import { PanelVariantes } from './AdminVariantes'
 import type { ResultadoAltaTalla } from './useProductoEditor'
 
 interface Props {
@@ -35,10 +34,6 @@ export function SeccionTallas({
   onTodas,
   onAnadir,
   onQuitar,
-  productoId,
-  variantes,
-  onVariantes,
-  onError,
 }: Props) {
   const [entrada, setEntrada] = useState('')
   const [aviso, setAviso] = useState('')
@@ -73,9 +68,8 @@ export function SeccionTallas({
     <fieldset className="admin-formulario__seccion">
       <legend>Tallas</legend>
       <p className="admin-nota">
-        Marca tallas colombianas o añade una talla literal. «Todas las tallas»
-        incluye también las literales del borrador; no modifica «Otra» ni las
-        tallas US heredadas.
+        Marca tallas nacionales (CO) o añade una talla literal. «Todas las tallas»
+        incluye las tallas marcadas y las literales del borrador.
       </p>
       <div className="admin-tallas__barra">
         <button
@@ -168,18 +162,6 @@ export function SeccionTallas({
       <p className="admin-nota" role="status" aria-live="polite">
         {aviso}
       </p>
-
-      <div className="admin-seccion__cabecera">
-        <h3 className="admin-subtitulo">Otra y tallas heredadas</h3>
-      </div>
-      <PanelVariantes
-        productoId={productoId}
-        variantes={variantes}
-        onVariantes={onVariantes}
-        onError={onError}
-        permitirCatalogo={false}
-        idPrefijo="pe-variante"
-      />
     </fieldset>
   )
 }

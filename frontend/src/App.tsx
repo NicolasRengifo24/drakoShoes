@@ -64,7 +64,7 @@ export default function App() {
 
   // El panel admin comparte origen y tiene su propio layout; `/` y
   // `/producto/:slug` siguen resolviéndose exactamente como antes.
-  if (/^\/admin-react(?:\/.*)?$/.test(ubicacion.pathname)) {
+  if (/^\/(?:drakoadm|admin-react)(?:\/.*)?$/.test(ubicacion.pathname)) {
     return <AdminApp />
   }
 
