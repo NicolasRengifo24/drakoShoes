@@ -122,3 +122,25 @@ pm run build OK; manage.py check OK; makemigrations --check --dry-run catalog OK
 - Decisiones nuevas o reemplazadas: R2 de staging aprobado (`USE_R2=1`); deploy vía GitHub. Sin deploy real aún y frontend staging no desplegado (solo API para pruebas de carga); Hito 4 (CSRF/CORS/cookies Secure) sigue pendiente.
 - Verificación ejecutada y limitaciones: `check` OK en dev y con `DEBUG=0`; `makemigrations --check` sin cambios; `test backend.catalog` 71/71 OK; `collectstatic --dry-run` 157 archivos en dev y prod; `railway.json` JSON válido. Pendiente incluir el hostname exacto del healthcheck en `DJANGO_ALLOWED_HOSTS` y ejecutar smoke/load test real.
 - Referencias: commit `e18fd15`, `.python-version`, `requirements.txt`, `backend/requirements-deploy.txt`, `railway.json`, `backend/settings.py`, `backend/requirements.txt`, `docs/load-testing.md`, `MEMORY.md`.
+
+## 2026-12-03 — Baseline de carga en staging Railway
+
+- Resultado y alcance: staging en Railway Hobby (`https://drakoshoes-production.up.railway.app`) con R2 público (`pub-21f14f65ed7343908f87fa32d0da168e.r2.dev`, imagen de producto 200 `image/jpeg`) y 200 productos `carga-producto-*`/25 tallas; listado y detalle de la API responden 200.
+- Baseline Locust (solo journey público, `MAX_PAGES=0`, think 2-6 s, sin admin): 10 VUs/2 min → 2,749 req, 0 fallos, 23.30 RPS, p50 160/p95 270/p99 350 ms; 20 VUs/3 min → 7,752 req, 0 fallos, 43.42 RPS, p50 180/p95 380/p99 500 ms; 50 VUs/5 min → 16,329 req, 0 fallos, 54.82 RPS, p50 660/p95 1100/p99 1300 ms.
+- Verificación y limitaciones: el catálogo concentra 15,086 req (p95 1100 ms); detalle/filtros ~1.1 s p95; `/api/product-tallas/` no fue ejercitado por el locustfile actual; las imágenes R2 no se cargan bajo carga.
+- Decisiones/pendientes: hard limit de Railway sin configurar (Workspace → Usage → Set Usage Limits, hard $10; o CLI `railway usage limit set --target workspace --soft 5 --hard 10`); falta decidir 100 VUs y aclarar si «1k visitas» es por hora, por pico o concurrentes. Hito 4 sigue pendiente.
+- Referencias: `scripts/load/results/staging_{10vu,20vu,50vu}*`, `MEMORY.md`, `docs/load-testing.md`.
+
+## 2026-12-03 — Baseline extendido de carga en staging Railway
+
+- Resultado y alcance: extensión del baseline de staging (Hobby, journey público, `MAX_PAGES=0`, sin admin) con dos escenarios adicionales. 100 VUs/5 min, spawn 20/s → 15,992 req, 0 fallos, 53.52 RPS, p50 1500 ms, p95 2900 ms, p99 3200 ms, max 3700 ms, catálogo p95 2900 ms. 200 VUs/5 min, spawn 40/s → 14,829 req, 0 fallos, 49.54 RPS, p50 3100 ms, p95 6800 ms, p99 7500 ms, max 8026 ms, catálogo p95 6800 ms. El servicio respondió 200 en ambos post-corrida.
+- Conclusión: el RPS se aplana en ~50-55 desde 50 VUs mientras la latencia crece fuerte; una sola instancia actual no soporta 1k concurrentes. El catálogo concentra ~92 % del tráfico. La prueba no incluyó tallas ni carga de imágenes R2.
+- Decisiones/pendientes: hard limit de Compute, métricas Railway, decidir optimización (workers/réplicas, caché, DB, CDN) y diseñar una prueba realista de 1k concurrentes. Sin cambios de código.
+- Referencias: `scripts/load/results/staging_100vu*`, `scripts/load/results/staging_200vu*`, `MEMORY.md`, `docs/load-testing.md`.
+
+## 2026-12-03 — Hito 1: cabeceras de caché y lectura pública
+
+- Resultado y alcance: nuevo `CacheHeadersMiddleware` en `backend/catalog/middleware.py`, registrado tras `SecurityMiddleware`; `/api/products/`, `/api/product-types/` y `/api/product-tallas/` quedan como lectura pública (`authentication_classes=[]` + `AllowAny`) y las escrituras anónimas responden 405. Sin cambios de esquema, migraciones ni dependencias; no desplegado.
+- Decisiones nuevas o reemplazadas: los JSON públicos 200 usan `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60` y se retira `Vary: Cookie`; errores, `OPTIONS` y HTML usan `no-store`; `/api/admin/` y `/admin/` usan `no-store, private`.
+- Verificación ejecutada y limitaciones: `manage.py check` sin issues; `makemigrations --check --dry-run catalog` sin cambios; `manage.py test backend.catalog` → `Ran 76 tests in 80.548s` / `OK`. Sin commit, push ni deploy; el Hito 0 de este plan (DNS/Cloudflare) y el Hito 4 (CORS/CSRF) siguen pendientes; no hubo validación en navegador.
+- Referencias: `backend/catalog/middleware.py`, `backend/settings.py`, `backend/catalog/views.py`, `backend/catalog/tests/test_api.py`, `backend/catalog/tests/test_admin_api.py`, `MEMORY.md`.

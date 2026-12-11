@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -40,7 +40,8 @@ class ProductoViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = ProductoListSerializer
     pagination_class = ProductoPagination
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    authentication_classes = []
+    permission_classes = [AllowAny]
     lookup_field = 'slug'
     lookup_url_kwarg = 'slug'
 
@@ -97,12 +98,14 @@ class ProductoViewSet(viewsets.ReadOnlyModelViewSet):
 class TipoProductoViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = TipoProductoSerializer
     pagination_class = ProductoPagination
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    authentication_classes = []
+    permission_classes = [AllowAny]
     queryset = TipoProducto.objects.all().order_by('nombre')
 
 
 class TallasDisponiblesView(APIView):
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
     def get(self, request):
         tallas = (

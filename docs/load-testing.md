@@ -367,3 +367,30 @@ Decisión:
   `carga-*`; limpia antes con `--clear --confirm`.
 - No se ejecutaron pruebas de carga reales ni seeds reales al implementar este
   hito. Los umbrales de la sección 7 son propuestas a validar en staging.
+
+## 10. Nota de resultados (staging, 2026-12-03)
+
+Baseline medido en Railway Hobby contra el journey público (`MAX_PAGES=0`,
+think 2-6 s, sin admin) con 200 productos `carga-producto-*` y 25 tallas:
+10 VUs/2 min → 23.30 RPS, 0 fallos, p95 270 ms; 20 VUs/3 min → 43.42 RPS,
+0 fallos, p95 380 ms; 50 VUs/5 min → 54.82 RPS, 0 fallos, p95 1100 ms.
+`/api/product-tallas/` no fue ejercitado y las imágenes R2 no se cargan bajo
+carga; evidencia en `scripts/load/results/staging_*`. Hard limit de Railway
+aún pendiente.
+
+Extensión del baseline (misma fecha, mismo journey público con `MAX_PAGES=0`):
+
+- 100 VUs/5 min, spawn 20/s → 15,992 req, 0 fallos, 53.52 RPS, p50 1500 ms,
+  p95 2900 ms, p99 3200 ms, max 3700 ms; endpoint catálogo p95 2900 ms. El
+  servicio respondió 200 post-corrida.
+- 200 VUs/5 min, spawn 40/s → 14,829 req, 0 fallos, 49.54 RPS, p50 3100 ms,
+  p95 6800 ms, p99 7500 ms, max 8026 ms; catálogo p95 6800 ms. El servicio
+  respondió 200 post-corrida.
+
+Conclusión: el RPS se aplana en ~50-55 desde 50 VUs y la latencia crece fuerte;
+una sola instancia actual no soporta 1k concurrentes. El catálogo concentra
+~92 % del tráfico. La prueba no incluyó tallas ni imágenes R2. Evidencia en
+`scripts/load/results/staging_100vu*` y `staging_200vu*`.
+
+Pendiente: hard limit de Compute, métricas Railway, decidir la optimización
+(workers/réplicas, caché, DB, CDN) y una prueba realista de 1k concurrentes.

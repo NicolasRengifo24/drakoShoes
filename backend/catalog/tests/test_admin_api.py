@@ -107,6 +107,7 @@ class AdminApiTests(APITestCase):
             {'id': self.staff.id, 'username': 'admin', 'is_staff': True},
         )
         self.assertIsNotNone(respuesta.cookies.get('csrftoken'))
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
 
         self.client.logout()
         fallida = self.client.post(
@@ -115,28 +116,49 @@ class AdminApiTests(APITestCase):
             format='json',
         )
         self.assertEqual(fallida.status_code, 401)
-        self.assertEqual(self.client.get('/api/admin/me/').status_code, 403)
+        self.assertEqual(fallida['Cache-Control'], 'no-store, private')
+        me = self.client.get('/api/admin/me/')
+        self.assertEqual(me.status_code, 403)
+        self.assertEqual(me['Cache-Control'], 'no-store, private')
 
     def test_csrf_endpoint_entrega_cookie(self):
         respuesta = self.client.get('/api/admin/csrf/')
         self.assertEqual(respuesta.status_code, 200)
         self.assertIsNotNone(respuesta.cookies.get('csrftoken'))
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
 
     def test_me_rechaza_anónimo_y_devuelve_staff(self):
-        self.assertEqual(self.client.get('/api/admin/me/').status_code, 403)
+        anonimo = self.client.get('/api/admin/me/')
+        self.assertEqual(anonimo.status_code, 403)
+        self.assertEqual(anonimo['Cache-Control'], 'no-store, private')
+
         self.client.force_login(self.staff)
         respuesta = self.client.get('/api/admin/me/')
         self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
         self.assertEqual(
             respuesta.data,
             {'id': self.staff.id, 'username': 'admin', 'is_staff': True},
         )
+
+    def test_rutas_admin_anonimo_y_staff_no_se_cachean(self):
+        admin_anonimo = self.client.get('/admin/')
+        self.assertIn(admin_anonimo.status_code, (200, 302))
+        self.assertEqual(
+            admin_anonimo['Cache-Control'], 'no-store, private'
+        )
+
+        self.client.force_login(self.staff)
+        admin_staff = self.client.get('/admin/')
+        self.assertEqual(admin_staff.status_code, 200)
+        self.assertEqual(admin_staff['Cache-Control'], 'no-store, private')
 
     def test_logout_cierra_la_sesion(self):
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get('/api/admin/me/').status_code, 200)
         salida = self.client.post('/api/admin/logout/', {}, format='json')
         self.assertEqual(salida.status_code, 204)
+        self.assertEqual(salida['Cache-Control'], 'no-store, private')
         self.assertEqual(self.client.get('/api/admin/me/').status_code, 403)
 
     def test_crud_tipo_producto(self):
@@ -814,6 +836,7 @@ class AdminLoginCsrfTests(APITestCase):
             format='json',
         )
         self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
 
     def test_login_con_cabecera_csrf_valida_devuelve_200_y_rota_token(self):
         token = self._token_de(self.client.get('/api/admin/csrf/'))

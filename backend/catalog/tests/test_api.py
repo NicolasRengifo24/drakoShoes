@@ -18,6 +18,8 @@ from backend.catalog.models import (
 
 from .helpers import LOCAL_STORAGES, MEDIA_TEMP, imagen_upload
 
+CACHE_PUBLICO = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60'
+
 
 def _claves(data):
     """Recorre todas las claves de una respuesta JSON/anidada."""
@@ -110,6 +112,70 @@ class CatalogoAPITests(APITestCase):
             orden=2,
             es_principal=True,
         )
+
+    def _assert_cache_publico(self, respuesta):
+        self.assertEqual(respuesta['Cache-Control'], CACHE_PUBLICO)
+        self.assertTrue(
+            respuesta['Content-Type'].startswith('application/json'),
+            respuesta['Content-Type'],
+        )
+        vary = [
+            valor.strip() for valor in (respuesta.get('Vary') or '').split(',')
+        ]
+        self.assertNotIn('Cookie', vary)
+        self.assertFalse(respuesta.cookies)
+
+    def test_headers_de_cache_publico_exactos(self):
+        rutas = (
+            '/api/products/',
+            f'/api/products/{self.producto.slug}/',
+            '/api/product-types/',
+            '/api/product-tallas/',
+        )
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                respuesta = self.client.get(ruta)
+                self.assertEqual(respuesta.status_code, 200)
+                self._assert_cache_publico(respuesta)
+
+    def test_publico_sigue_cacheable_con_force_login(self):
+        usuario = get_user_model().objects.create_user(
+            username='lector', password='clave-de-prueba'
+        )
+        self.client.force_login(usuario)
+        respuesta = self.client.get('/api/products/')
+        self.assertEqual(respuesta.status_code, 200)
+        self._assert_cache_publico(respuesta)
+
+    def test_respuestas_no_cacheables_de_la_api_publica(self):
+        casos = (
+            ('404', self.client.get('/api/products/no-existe/'), 404),
+            ('400', self.client.get('/api/products/', {'estilo': 'OTRO'}), 400),
+            ('OPTIONS', self.client.options('/api/products/'), 200),
+            (
+                '405',
+                self.client.put(
+                    f'/api/products/{self.producto.slug}/', {}, format='json'
+                ),
+                405,
+            ),
+        )
+        for nombre, respuesta, esperado in casos:
+            with self.subTest(caso=nombre):
+                self.assertEqual(respuesta.status_code, esperado)
+                self.assertEqual(respuesta['Cache-Control'], 'no-store')
+
+    def test_browsable_html_no_cacheable_y_json_cacheable(self):
+        html = self.client.get('/api/products/', HTTP_ACCEPT='text/html')
+        self.assertEqual(html.status_code, 200)
+        self.assertIn('text/html', html['Content-Type'])
+        self.assertEqual(html['Cache-Control'], 'no-store')
+
+        datos = self.client.get(
+            '/api/products/', HTTP_ACCEPT='application/json'
+        )
+        self.assertEqual(datos.status_code, 200)
+        self._assert_cache_publico(datos)
 
     def test_tallas_disponibles_publico_anonimo(self):
         respuesta = self.client.get('/api/product-tallas/')
@@ -439,6 +505,7 @@ class CatalogoAPITests(APITestCase):
         self.assertTrue(sin_marcar.data['imagen_principal'].endswith(imagen.archivo.url))
 
     def test_escritura_anonima_rechazada(self):
+        """Con AllowAny, la vista de solo lectura rechaza escrituras con 405."""
         rutas = [
             ('post', '/api/products/'),
             ('patch', f'/api/products/{self.producto.slug}/'),
@@ -449,7 +516,7 @@ class CatalogoAPITests(APITestCase):
         for metodo, ruta in rutas:
             with self.subTest(metodo=metodo, ruta=ruta):
                 respuesta = getattr(self.client, metodo)(ruta, {}, format='json')
-                self.assertIn(respuesta.status_code, (401, 403))
+                self.assertEqual(respuesta.status_code, 405)
 
     def test_catalogo_vacio_sin_seed(self):
         Producto.objects.all().delete()
