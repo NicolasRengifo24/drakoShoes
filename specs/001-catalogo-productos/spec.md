@@ -132,7 +132,7 @@ El repositorio es una plantilla React + Django REST Framework con `backend/` (Dj
 - **CA-01.** Sin productos cargados, el catÃ¡logo muestra estado vacÃ­o y no errores; no hay seed.
 - **CA-02.** Un producto expone precio propio en COP, categorÃ­a vÃ¡lida, `TipoProducto`, talla como texto y color.
 - **CA-03 (supersedida por Hito 3.2).** No aparecen `stock` ni `disponible` en el modelo, la migraciÃ³n nueva, los serializers pÃºblicos/admin, el admin Django, los tipos ni la UI. El detalle pÃºblico devuelve tallas activas con solo `id` y `talla`.
-- **CA-04 (copy ajustado en Hito 3.2).** El enlace de WhatsApp estÃ¡ siempre habilitado, usa `VITE_WHATSAPP_NUMBER` y un mensaje codificado con producto y color; incluye la talla solo si se seleccionÃ³, y en caso contrario consulta la disponibilidad general. El nÃºmero real `573232826765` es configurable y no es secreto.
+- **CA-04 (copy ajustado en Hito 3.2).** El enlace de WhatsApp estÃ¡ siempre habilitado, usa `VITE_WHATSAPP_NUMBER` y un mensaje codificado con producto y color; incluye la talla solo si se seleccionÃ³, y en caso contrario consulta la disponibilidad general. El nÃºmero real `573232826715` es configurable y no es secreto.
 - **CA-05.** Las imÃ¡genes se suben por el admin y se sirven mediante R2 con dominio propio, sin guardarlas como archivos estÃ¡ticos del frontend.
 - **CA-06.** El admin React permite gestionar el catÃ¡logo con sesiÃ³n HttpOnly y protecciÃ³n CSRF entre `admin.ejemplo.com` y `api.ejemplo.com` (dominios de ejemplo a sustituir).
 - **CA-07.** La UI usa la paleta aprobada; los textos sobre morado/negro cumplen contraste â‰¥ `4.5:1` o se corrigen.
@@ -159,7 +159,7 @@ El repositorio es una plantilla React + Django REST Framework con `backend/` (Dj
 
 ## Supuestos y decisiones pendientes
 
-- NÃºmero de WhatsApp real: definido (`573232826765`) y configurable en `VITE_WHATSAPP_NUMBER`.
+- NÃºmero de WhatsApp real: definido (`573232826715`) y configurable en `VITE_WHATSAPP_NUMBER`.
 - Modelo de color: resuelto en Hito 3.1 â€” `color_nombre` y `color_secundario` con choices canÃ³nicos; `color_hex` eliminado de BD/API y usado solo como muestra visual en el frontend.
 - Dominios reales (`admin.ejemplo.com`, `api.ejemplo.com`), credenciales de VPS/R2/PostgreSQL y confirmaciÃ³n de `django-cors-headers` (se necesitarÃ¡ para CORS con credenciales; confirmar antes de instalar en el Hito 4; no instalado ni aprobado).
 - Escala de tallas por producto y equivalencia US: a confirmar con el negocio.

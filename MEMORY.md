@@ -33,20 +33,21 @@
 - Imágenes: desarrollo local con `FileSystemStorage` + `MEDIA_ROOT` y `/media/` servido por Django solo con `DEBUG=True`; producción sigue prevista en Cloudflare R2 con dominio propio (sin cambios de arquitectura). El frontend pasa `/media` por el proxy de Vite y normaliza URLs absolutas del backend local.
 - Paleta aprobada: `#000000`, `#4B1C5C`, `#C5936E`, `#EBD7B7`, `#FFFFFF`, `#E97897`, `#3E696D`; morado sobre negro con contraste bajo → validar ≥ `4.5:1`.
 - Hero del Hito 5: técnica final aprobada por presupuesto = póster + 48 frames WebP con scrub de scroll (1.019.236 bytes), sin `<video>` en UI (MP4 solo fuente), parallax 16/40 px, `prefers-reduced-motion` con póster y todo visible. Supersede la propuesta de video/MP4 y la exigencia de prototipo A/B. Tema oscuro urbano en tienda y admin, glow sutil, pastillas de logos y disabled sin glow.
-- CTA WhatsApp: número real `573232826765` (Colombia, +57 → `https://wa.me/573232826765`), no secreto; `VITE_WHATSAPP_NUMBER` configurable con ese valor por defecto en `frontend/.env.example`. Mensaje: producto + color (seleccionado en el detalle) y talla solo si se eligió; sin talla, consulta general de disponibilidad; botón siempre habilitado. Filtros implementados: género/talla/precio/color/**estilo** (Hito 6 retiró `marca`); orden por precio local (la API no soporta `ordering`).
+- CTA WhatsApp: número real `573232826715` (Colombia, +57 → `https://wa.me/573232826715`), no secreto; `VITE_WHATSAPP_NUMBER` configurable con ese valor por defecto en `frontend/.env.example`. Mensaje: producto + color (seleccionado en el detalle) y talla solo si se eligió; sin talla, consulta general de disponibilidad; botón siempre habilitado. Filtros implementados: género/talla/precio/color/**estilo** (Hito 6 retiró `marca`); orden por precio local (la API no soporta `ordering`).
 - Colores/marcas (Hito 3.1, **parcialmente supersedido por Hito 6**): choices `Negro`, `Morado`, `Canela`, `Beige`, `Blanco`, `Rosa`, `Teal`; sin `color_hex`. Ya NO hay `marca`/`marca_slug`/`marca_logo` en contrato público ni filtro `marca=`: `Marca` es solo procedencia interna del panel. `importar_marcas` carga 7 logos desde `backend/catalog/recursos/marcas/` (sin Drako) y el tipo `zapatillas` es único; las migraciones `0004`/`0005` unifican también `Zapatatillas` por nombre o slug. Categorías: género + `estilo` `CASUAL`/`DEPORTIVO`.
 - Dashboard Hito 7 (vigente): `TALLAS_ALTA = TALLAS_CO` solo para alta; «Todas las tallas» marca 10 CO sin tocar US/Otra; `TALLAS_US` sigue en filtros y rescate; borrador en memoria de `AdminApp` sin `sessionStorage`; producto nuevo inactivo hasta «Publicar / Activar»; guardado por pasos con reintento sin duplicados. Supersede RF-18 y RF-12(parcial); RF-19/RF-17/CA-18 siguen vigentes.
 
 ## Bloqueos y decisiones pendientes
 
-- Credenciales R2 reales: sin subida real verificada (Hito 1 validó solo configuración y fallback local); no inventar valores.
-- Hito 4 (EN PAUSA, no tocado en Hito 5): mover secretos a entorno (`DEBUG=False`, `SECRET_KEY`, `ALLOWED_HOSTS`, cookies `Secure`), CSRF/CORS y despliegue.
-- Dominios reales (`admin.ejemplo.com`, `api.ejemplo.com` son placeholders) y credenciales de VPS/R2; CORS requiere aprobación (Hito 4).
-- Registro (no bloqueo): dependencias Hito 1 ya instaladas (`psycopg[binary]==3.3.9`, `Pillow==13.0.0`, `django-storages[s3]==1.14.6`, `boto3==1.44.8`); `django-cors-headers` sigue pendiente (Hito 4).
+- Producción desplegada: frontend en Cloudflare Pages (`www.drakoshoes.com`), API en Railway (`api.drakoshoes.com`), imágenes en R2 (`images.drakoshoes.com`) y apex redirigido 301 a `www`.
+- Datos de prueba: `carga-*` eliminado de producción; `/api/products/` devuelve `count=0` y `/api/product-types/` solo muestra `Zapatillas`. Las imágenes de prueba en R2 ya no existen (la URL de muestra devuelve 404).
+- Sin SEO/indexación por decisión del usuario: no añadir sitemap, Search Console, JSON-LD, canonical/OG ni metadatos SEO.
+- Hard limit de Railway (Compute) no confirmado; 1k concurrentes no validado. Cache Rules activas para catálogo e imágenes; `Vary: Accept, origin` no impide `HIT`.
+- `docs/project-context.md` está modificado/corrupto en el working tree y no se ha commiteado; decidir restauración por separado.
 
 ## Próximo paso
 
-- Hitos 5, 6 y 7 completados y verificados; el Hito 7 tiene corrección del Reviewer aplicada y pendiente de re-revisión. No avanzar al Hito 4 ni iniciar otra revisión sin aprobación explícita del usuario. El riesgo WCAG 2.2.2 por movimiento automático quedó descartado al no usar `<video>`; queda como limitación la ausencia de inspección visual en navegador/MCP, incluido el contraste de los chips de estilo y del nuevo dashboard.
+- Producción, no-SEO, limpieza de carga, Cache Rules y redirect apex cerrados. Próximo: desplegar el frontend con el favicon Drako y el número nuevo (y actualizar `VITE_WHATSAPP_NUMBER` en Cloudflare Pages si existe); validar el catálogo con productos reales y medir capacidad con caché; confirmar hard limit de Railway; decidir restauración de `docs/project-context.md`. No iniciar cambios de arquitectura sin aprobación.
 
 ## Referencias
 
@@ -58,7 +59,7 @@
 
 ## Hito 9 — Tallas literales en el alta y filtro público (2026-11-27)
 
-- **Estado vigente:** Hito 9 **completado y verificado**. La literal `39.5` se añade desde el mini-form de `SeccionTallas.tsx` (único punto de alta), queda marcada/anunciada/enfocada y se persiste solo como `VarianteTalla` activa de ese producto; «Todas las tallas» y el contador usan `tallasDisponibles` dinámico; en edición se hidratan las literales activas no-CO sin incluir US. RF-27/CA-27 añadidos; RF-17 parcial, RF-22/CA-22 parciales, CA-23 matizado, CA-24/25 parciales. Hito 4 sigue en pausa; la codificación preexistente del Hito 8 NO se reparó (tarea separada).
+- **Estado vigente:** Hito 9 **completado y verificado**. La literal `39.5` se añade desde el mini-form de `SeccionTallas.tsx` (único punto de alta), queda marcada/anunciada/enfocada y se persiste solo como `VarianteTalla` activa de ese producto; «Todas las tallas» y el contador usan `tallasDisponibles` dinámico; en edición se hidratan las literales activas no-CO sin incluir US. RF-27/CA-27 añadidos; RF-17 parcial, RF-22/CA-22 parciales, CA-23 matizado, CA-24/25 parciales. Hito 4 estaba en pausa en ese momento; luego se completó (ver cierre de producción 2026-12-12). La codificación preexistente del Hito 8 NO se reparó (tarea separada).
 - **Contrato y filtros:** `GET /api/products/` incluye `tallas` (`id`/`talla`, solo activas) en todas las páginas y el detalle lo hereda; `?talla=39.5` filtra; desmarcar oculta sin borrar; duplicado exacto y >20 caracteres → 400 en API admin. `Filtros.tsx` ofrece «Otras tallas» desde el endpoint único `/api/product-tallas/` con caché de módulo (promesa de red compartida, solo se cachea el resultado exitoso; fallback CO/US), con dedupe y sin mutar constantes; deep-links con literales válidas sobreviven a `leerFiltros`. Sin marcas/stock/disponible en el contrato público.
 - **Validación Hito 9 (2026-11-27, todos EXIT 0):** `npm run lint` sin findings; `npm run build` → `✓ 52 modules transformed.`, `✓ built in 3.43s`; `manage.py check` → `System check identified no issues (0 silenced).`; `manage.py makemigrations --check --dry-run catalog` → `No changes detected in app 'catalog'`; `manage.py test backend.catalog` → `Ran 57 tests in 121.065s` / `OK`, `Found 57 test(s).` Smoke aislado: `SMOKE HITO 9 OK: alta admin con talla literal 39.5 -> variante activa; GET /api/products/ con tallas incluye 39.5; ?talla=39.5 count=1; desmarcar oculta sin borrar; duplicado exacto 400; >20 caracteres 400.` Estáticos: `TALLAS_ALTA = TALLAS_CO` intacto, `marcarTodas`/`sincronizarTallas` con universo dinámico, 0 textos de rescate en `frontend/src/admin/`. Sin navegador/MCP: no hubo validación visual ni de responsive/contraste; no existe `npm test`.
 - **Próximo paso:** detenerse y esperar aprobación explícita. No avanzar al Hito 4 ni reparar la codificación del Hito 8 sin aprobación separada.
@@ -117,8 +118,23 @@
 
 ## Hito 1 — Cabeceras de caché y lectura pública (2026-12-03)
 
-- **Estado vigente:** Hito 1 **completado local y aprobado por Reviewer**; no desplegado (sin commit/push/deploy de este hito). El Hito 0 de este plan (DNS/Cloudflare) y el Hito 4 (CORS/CSRF/cookies `Secure`) siguen pendientes.
+- **Estado histórico:** Hito 1 **completado local y aprobado por Reviewer**; posteriormente desplegado en producción (ver «Producción Cloudflare/Railway — cierre (2026-12-12)»).
 - **Archivos clave:** `backend/catalog/middleware.py` (`CacheHeadersMiddleware`, registrado tras `SecurityMiddleware` en `backend/settings.py`); `backend/catalog/views.py` (`ProductoViewSet`, `TipoProductoViewSet` y `TallasDisponiblesView` con `authentication_classes=[]` + `AllowAny`); tests en `backend/catalog/tests/test_api.py` y `backend/catalog/tests/test_admin_api.py`.
 - **Comportamiento:** JSON públicos 200 en `/api/products/`, `/api/product-types/` y `/api/product-tallas/` → `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60`, sin `Vary: Cookie`; errores, `OPTIONS` y respuestas HTML → `no-store`; `/api/admin/` y `/admin/` → `no-store, private`. Escrituras anónimas responden 405.
 - **Validación (2026-12-03, EXIT 0):** `manage.py check` → sin issues; `makemigrations --check --dry-run catalog` → sin cambios; `manage.py test backend.catalog` → `Ran 76 tests in 80.548s` / `OK`, `Found 76 test(s).` Sin validación visual en navegador/MCP.
+
+## Producción Cloudflare/Railway — cierre (2026-12-12)
+
+- **Estado vigente:** frontend en `https://www.drakoshoes.com` (Cloudflare Pages), API `https://api.drakoshoes.com` (Railway, proxied), imágenes `https://images.drakoshoes.com` (R2 custom domain, proxied). Apex `https://drakoshoes.com/*` → `301` a `https://www.drakoshoes.com/*` preservando path y query; `www` responde 200.
+- **Caché:** Cache Rules activas en la zona: catálogo API (`/api/products*`, `/api/product-tallas*`, `/api/product-types*`) con `cf-cache-status: HIT`, `Age` > 0 y `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60`; imágenes R2 con `HIT` y `Cache-Control: max-age=86400`; admin API (`/api/admin*`, `/admin*`) `BYPASS` con `no-store, private`. Browser TTL del catálogo queda en `Respect origin`; `Bypass cache` añadía `no-store` y rompía el `HIT`.
+- **No indexación:** `noindex,nofollow`, `robots.txt` con `Disallow: /`, `_headers` con `X-Robots-Tag` y `_redirects` SPA desplegados (commit `1717724`). Sin sitemap, Search Console, JSON-LD, canonical/OG ni SEO.
+- **Datos:** seed de carga `carga-*` eliminado de producción; `/api/products/` devuelve `count=0` y `/api/product-types/` solo `Zapatillas`. Imágenes de prueba en R2 eliminadas (URL de muestra devuelve 404). No ejecutar `seed_carga --clear` sin `--dry-run` y confirmación.
+- **Commits de producción:** `2a00c76` (Hito 1 cabeceras/lectura pública), `3fd2faf` (Hito 4 CORS/CSRF cross-origin), `1717724` (no-SEO y rutas Pages).
+- **Limitaciones:** no hubo validación visual en navegador; 1k concurrentes no validado; hard limit de Railway no confirmado. `docs/project-context.md` sigue modificado/corrupto y no commiteado.
+
+## Usuarios administrativos (2026-12-12)
+
+- El panel `/drakoadm/` autentica contra el `auth.User` por defecto de Django: `POST /api/admin/login/` crea sesión HttpOnly + CSRF y los endpoints `/api/admin/*` exigen `is_staff=True`. `is_superuser=True` añade acceso al admin de Django en `/admin/`.
+- Local: `.\venv\Scripts\python.exe manage.py createsuperuser` (interactivo). En producción: `railway ssh bash -lc 'cd /app && DJANGO_SUPERUSER_USERNAME=... DJANGO_SUPERUSER_PASSWORD=... DJANGO_SUPERUSER_EMAIL=... /opt/venv/bin/python manage.py createsuperuser --noinput'`; para un usuario solo de panel usar `manage.py shell` con `create_user(..., is_staff=True)`. La clave nunca se guarda en el repo.
+- `admonNicolas2026` fue creado como superusuario en producción y verificado con login real; no se documenta la clave.
 
