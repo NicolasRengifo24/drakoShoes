@@ -5,7 +5,15 @@ import type {
   RespuestaPaginada,
 } from './types'
 
-const API_BASE = '/api'
+/**
+ * Origen de la API sin `/api` (p. ej. `https://api.drakoshoes.com`).
+ * En desarrollo queda vacío y se usa el proxy de Vite en `/api`.
+ */
+export const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '')
+
+const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : '/api'
 const HOSTS_BACKEND = new Set(['localhost', '127.0.0.1'])
 
 /**

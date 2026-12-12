@@ -165,6 +165,64 @@ class CatalogoAPITests(APITestCase):
                 self.assertEqual(respuesta.status_code, esperado)
                 self.assertEqual(respuesta['Cache-Control'], 'no-store')
 
+    def test_cors_simple_en_publico_con_origen_permitido(self):
+        respuesta = self.client.get(
+            '/api/products/', HTTP_ORIGIN='https://www.drakoshoes.com'
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta['Access-Control-Allow-Origin'],
+            'https://www.drakoshoes.com',
+        )
+        self.assertEqual(respuesta['Access-Control-Allow-Credentials'], 'true')
+        vary = {
+            valor.strip().lower()
+            for valor in (respuesta.get('Vary') or '').split(',')
+            if valor.strip()
+        }
+        self.assertIn('origin', vary)
+        # El Hito 1 sigue vigente: catálogo cacheable y sin Vary: Cookie.
+        self.assertEqual(respuesta['Cache-Control'], CACHE_PUBLICO)
+        self.assertNotIn('cookie', vary)
+
+    def test_cors_simple_omite_cabecera_con_origen_no_permitido(self):
+        respuesta = self.client.get(
+            '/api/products/', HTTP_ORIGIN='https://evil.example.com'
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotIn('Access-Control-Allow-Origin', respuesta)
+        self.assertNotIn('Access-Control-Allow-Credentials', respuesta)
+        vary = {
+            valor.strip().lower()
+            for valor in (respuesta.get('Vary') or '').split(',')
+            if valor.strip()
+        }
+        self.assertIn('origin', vary)
+
+    def test_cors_preflight_options_en_publico(self):
+        respuesta = self.client.options(
+            '/api/products/',
+            HTTP_ORIGIN='https://www.drakoshoes.com',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='GET',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,x-csrftoken',
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta['Access-Control-Allow-Origin'],
+            'https://www.drakoshoes.com',
+        )
+        self.assertEqual(respuesta['Access-Control-Allow-Credentials'], 'true')
+        self.assertIn('GET', respuesta['Access-Control-Allow-Methods'])
+        permitidos = {
+            valor.strip().lower()
+            for valor in (respuesta['Access-Control-Allow-Headers'] or '').split(',')
+            if valor.strip()
+        }
+        self.assertIn('content-type', permitidos)
+        self.assertIn('x-csrftoken', permitidos)
+        # El cortocircuito de CORS no altera la política no-store del Hito 1.
+        self.assertEqual(respuesta['Cache-Control'], 'no-store')
+
     def test_browsable_html_no_cacheable_y_json_cacheable(self):
         html = self.client.get('/api/products/', HTTP_ACCEPT='text/html')
         self.assertEqual(html.status_code, 200)

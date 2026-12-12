@@ -76,7 +76,58 @@ if not DEBUG:
             + ' '.join(_errores)
         )
 
-# Pendiente Hito 4 (fuera de alcance): CSRF_TRUSTED_ORIGINS y cookies Secure.
+# Cross-origin (Hito 4): catálogo en www.drakoshoes.com y API en
+# api.drakoshoes.com. Solo se habilitan orígenes explícitos y se permite el
+# envío de credenciales (cookie de sesión HttpOnly + CSRF).
+
+
+def _lista_entorno(nombre, por_defecto):
+    """Lee una lista separada por comas; usa el valor por defecto si está vacía."""
+    valor = os.environ.get(nombre, '').strip()
+    if not valor:
+        return list(por_defecto)
+    return [elemento.strip() for elemento in valor.split(',') if elemento.strip()]
+
+
+# En DEBUG se permiten valores locales por defecto; en producción/staging los
+# orígenes y el dominio de cookie deben configurarse explícitamente.
+_origenes_por_defecto = ['https://www.drakoshoes.com'] if DEBUG else []
+CORS_ALLOWED_ORIGINS = _lista_entorno(
+    'DJANGO_CORS_ALLOWED_ORIGINS',
+    _origenes_por_defecto,
+)
+CSRF_TRUSTED_ORIGINS = _lista_entorno(
+    'DJANGO_CSRF_TRUSTED_ORIGINS',
+    _origenes_por_defecto,
+)
+CORS_ALLOW_CREDENTIALS = True
+CORS_URLS_REGEX = r'^/api/.*$'
+
+# En producción la cookie se comparte entre api. y www. (dominio padre); en
+# desarrollo se deja sin dominio para que funcione en localhost/127.0.0.1.
+_csrf_cookie_domain = os.environ.get('DJANGO_CSRF_COOKIE_DOMAIN', '').strip()
+CSRF_COOKIE_DOMAIN = _csrf_cookie_domain or None
+
+if not DEBUG:
+    _faltantes_cross_origin = []
+    if not CORS_ALLOWED_ORIGINS:
+        _faltantes_cross_origin.append('DJANGO_CORS_ALLOWED_ORIGINS')
+    if not CSRF_TRUSTED_ORIGINS:
+        _faltantes_cross_origin.append('DJANGO_CSRF_TRUSTED_ORIGINS')
+    if not CSRF_COOKIE_DOMAIN:
+        _faltantes_cross_origin.append('DJANGO_CSRF_COOKIE_DOMAIN')
+    if _faltantes_cross_origin:
+        raise ImproperlyConfigured(
+            'DJANGO_DEBUG está desactivado: configura explícitamente '
+            + ', '.join(_faltantes_cross_origin)
+            + ' para CORS/CSRF entre www y api.'
+        )
+
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -88,6 +139,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'corsheaders',
     'rest_framework',
     'backend.catalog',
 ]
@@ -96,6 +148,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'backend.catalog.middleware.CacheHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

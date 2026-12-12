@@ -1,5 +1,6 @@
-/** Cliente fetch del panel admin: mismo origen, sesión HttpOnly + CSRF. */
+/** Cliente fetch del panel admin: sesión HttpOnly + CSRF cross-origin. */
 
+import { API_ORIGIN } from '../api'
 import type { CombinacionColor, EstiloProducto } from '../types'
 
 export interface AdminUsuario {
@@ -79,6 +80,13 @@ const RUTAS_AUTENTICACION = new Set([
   '/api/admin/csrf/',
 ])
 
+/** Resuelve una ruta relativa `/api/...` contra el origen configurado. */
+function resolverRutaApi(ruta: string): string {
+  if (/^https?:\/\//i.test(ruta)) return ruta
+  const rutaNormalizada = ruta.startsWith('/') ? ruta : `/${ruta}`
+  return API_ORIGIN ? `${API_ORIGIN}${rutaNormalizada}` : rutaNormalizada
+}
+
 type ManejadorNoAutorizado = () => void
 let manejadorNoAutorizado: ManejadorNoAutorizado | null = null
 
@@ -101,8 +109,8 @@ export function getCookie(nombre: string): string {
 
 /** Fuerza el `Set-Cookie: csrftoken` del endpoint protegido por ensure_csrf_cookie. */
 export async function ensureCsrf(): Promise<void> {
-  await fetch('/api/admin/csrf/', {
-    credentials: 'same-origin',
+  await fetch(resolverRutaApi('/api/admin/csrf/'), {
+    credentials: 'include',
     headers: { Accept: 'application/json' },
   })
 }
@@ -152,11 +160,11 @@ export async function apiAdmin<T>(
 
   let respuesta: Response
   try {
-    respuesta = await fetch(ruta, {
+    respuesta = await fetch(resolverRutaApi(ruta), {
       ...opciones,
       method: metodo,
       headers,
-      credentials: 'same-origin',
+      credentials: 'include',
     })
   } catch {
     throw new ApiAdminError('No se pudo conectar con el servidor.')

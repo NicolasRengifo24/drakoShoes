@@ -849,3 +849,68 @@ class AdminLoginCsrfTests(APITestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.data['username'], 'admin-csrf')
         self.assertNotEqual(self._token_de(respuesta), token)
+
+    def test_login_cross_origin_permitido_con_csrf(self):
+        origen = 'https://www.drakoshoes.com'
+        token = self._token_de(
+            self.client.get('/api/admin/csrf/', HTTP_ORIGIN=origen)
+        )
+        respuesta = self.client.post(
+            '/api/admin/login/',
+            {'username': 'admin-csrf', 'password': 'clave-segura-de-prueba'},
+            format='json',
+            HTTP_ORIGIN=origen,
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['username'], 'admin-csrf')
+        self.assertEqual(respuesta['Access-Control-Allow-Origin'], origen)
+        self.assertEqual(respuesta['Access-Control-Allow-Credentials'], 'true')
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
+
+    def test_login_cross_origin_no_permitido_rechazado_por_csrf(self):
+        token = self._token_de(
+            self.client.get(
+                '/api/admin/csrf/', HTTP_ORIGIN='https://www.drakoshoes.com'
+            )
+        )
+        respuesta = self.client.post(
+            '/api/admin/login/',
+            {'username': 'admin-csrf', 'password': 'clave-segura-de-prueba'},
+            format='json',
+            HTTP_ORIGIN='https://evil.example.com',
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertNotIn('Access-Control-Allow-Origin', respuesta)
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
+
+    def test_preflight_login_permite_csrf_y_json(self):
+        origen = 'https://www.drakoshoes.com'
+        respuesta = self.client.options(
+            '/api/admin/login/',
+            HTTP_ORIGIN=origen,
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,x-csrftoken',
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta['Access-Control-Allow-Origin'], origen)
+        self.assertEqual(respuesta['Access-Control-Allow-Credentials'], 'true')
+        permitidos = {
+            valor.strip().lower()
+            for valor in (respuesta['Access-Control-Allow-Headers'] or '').split(',')
+            if valor.strip()
+        }
+        self.assertIn('content-type', permitidos)
+        self.assertIn('x-csrftoken', permitidos)
+        self.assertEqual(respuesta['Cache-Control'], 'no-store, private')
+
+    @override_settings(CSRF_COOKIE_DOMAIN='.drakoshoes.com')
+    def test_csrf_cookie_se_comparte_con_www(self):
+        respuesta = self.client.get(
+            '/api/admin/csrf/', HTTP_ORIGIN='https://www.drakoshoes.com'
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.cookies['csrftoken']['domain'], '.drakoshoes.com'
+        )
