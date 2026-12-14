@@ -24,7 +24,6 @@ RUTAS_ADMIN = [
     '/api/admin/combinaciones/',
     '/api/admin/variantes/',
     '/api/admin/imagenes/',
-    '/api/admin/marcas/',
 ]
 
 
@@ -80,10 +79,9 @@ class AdminApiTests(APITestCase):
                 respuesta = self.client.post(ruta, {}, format='json')
                 self.assertIn(respuesta.status_code, (401, 403))
 
-    def test_marcas_admin_rechaza_anonimo_y_no_staff(self):
-        self.assertEqual(self.client.get('/api/admin/marcas/').status_code, 403)
-        self.client.force_login(self.no_staff)
-        self.assertEqual(self.client.get('/api/admin/marcas/').status_code, 403)
+    def test_marcas_admin_ya_no_se_expone(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get('/api/admin/marcas/').status_code, 404)
 
     def test_usuario_autenticado_no_staff_recibe_403(self):
         self.client.force_login(self.no_staff)
@@ -194,8 +192,9 @@ class AdminApiTests(APITestCase):
         creado = self.client.post('/api/admin/productos/', payload, format='json')
         self.assertEqual(creado.status_code, 201, creado.data)
         self.assertEqual(creado.data['tipo_producto'], self.tipo.id)
-        self.assertEqual(creado.data['marca'], 'Nike')  # procedencia interna oculta en UI
-        self.assertEqual(creado.data['marca_slug'], 'nike')
+        self.assertNotIn('marca', creado.data)
+        self.assertNotIn('marca_slug', creado.data)
+        self.assertNotIn('marca_logo', creado.data)
         self.assertEqual(creado.data['slug'], 'drako-pro')
         self.assertEqual(creado.data['estilo'], 'DEPORTIVO')
         self.assertEqual(creado.data['precio_cop'], '120000')
@@ -422,10 +421,11 @@ class AdminApiTests(APITestCase):
         creado = self.client.post('/api/admin/productos/', payload, format='json')
         self.assertEqual(creado.status_code, 201, creado.data)
         self.assertEqual(creado.data['slug'], 'drako-auto')
-        self.assertEqual(creado.data['marca_slug'], self.marca.slug)
-        self.assertEqual(creado.data['marca'], self.marca.nombre)
+        self.assertNotIn('marca_slug', creado.data)
+        producto = Producto.objects.get(pk=creado.data['id'])
+        self.assertEqual(producto.marca_id, self.marca.id)
 
-    def test_producto_sin_marcas_internas_falla_claro(self):
+    def test_producto_sin_marcas_internas_crea_marca_por_defecto(self):
         self.client.force_login(self.staff)
         Producto.objects.all().delete()
         Marca.objects.all().delete()
@@ -438,8 +438,10 @@ class AdminApiTests(APITestCase):
             },
             format='json',
         )
-        self.assertEqual(respuesta.status_code, 400)
-        self.assertIn('marca_slug', respuesta.data)
+        self.assertEqual(respuesta.status_code, 201, respuesta.data)
+        producto = Producto.objects.get(pk=respuesta.data['id'])
+        self.assertEqual(producto.marca.nombre, 'Sin marca')
+        self.assertEqual(producto.marca.slug, 'sin-marca')
 
     def test_producto_actualizar_no_regenera_slug(self):
         self.client.force_login(self.staff)
@@ -461,48 +463,10 @@ class AdminApiTests(APITestCase):
         self.assertEqual(creado.data['slug'], f'{self.producto.slug}-2')
         self.assertTrue(Producto.objects.filter(slug=f'{self.producto.slug}-2').exists())
 
-    def test_crud_marca_con_logo_svg(self):
+    def test_marca_no_expuesta_en_admin(self):
         self.client.force_login(self.staff)
-        svg = SimpleUploadedFile(
-            'prueba.svg',
-            b'<svg xmlns="http://www.w3.org/2000/svg"></svg>',
-            content_type='image/svg+xml',
-        )
-        creada = self.client.post(
-            '/api/admin/marcas/',
-            {'nombre': 'Nueva Marca', 'slug': 'nueva-marca', 'logo': svg},
-            format='multipart',
-        )
-        self.assertEqual(creada.status_code, 201, creada.data)
-        self.assertTrue(creada.data['logo_url'].endswith('.svg'))
-
-        url = f'/api/admin/marcas/{creada.data["id"]}/'
-        editada = self.client.patch(url, {'nombre': 'Marca Editada'}, format='json')
-        self.assertEqual(editada.status_code, 200, editada.data)
-        self.assertEqual(editada.data['nombre'], 'Marca Editada')
-
-        interna = self.client.get('/api/admin/marcas/')
-        self.assertIn('Marca Editada', [m['nombre'] for m in interna.data])
+        self.assertEqual(self.client.get('/api/admin/marcas/').status_code, 404)
         self.assertEqual(APIClient().get('/api/marcas/').status_code, 404)
-
-        self.assertEqual(self.client.delete(url).status_code, 204)
-        self.assertFalse(Marca.objects.filter(slug='nueva-marca').exists())
-
-    def test_marca_rechaza_extension_no_permitida(self):
-        self.client.force_login(self.staff)
-        respuesta = self.client.post(
-            '/api/admin/marcas/',
-            {
-                'nombre': 'Logo malo',
-                'slug': 'logo-malo',
-                'logo': SimpleUploadedFile(
-                    'logo.gif', b'GIF89a', content_type='image/gif'
-                ),
-            },
-            format='multipart',
-        )
-        self.assertEqual(respuesta.status_code, 400)
-        self.assertIn('logo', respuesta.data)
 
     def test_crud_variante_y_filtro_por_producto(self):
         self.client.force_login(self.staff)

@@ -29,7 +29,6 @@ admin_router.register(
 admin_router.register(
     'imagenes', admin_api.ImagenAdminViewSet, basename='admin-imagen'
 )
-admin_router.register('marcas', admin_api.MarcaAdminViewSet, basename='admin-marca')
 
 urlpatterns = [
     path('admin/csrf/', admin_api.AdminCsrfView.as_view(), name='admin-csrf'),

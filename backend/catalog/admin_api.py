@@ -18,7 +18,6 @@ from rest_framework.views import APIView
 from .models import (
     CombinacionColor,
     Imagen,
-    Marca,
     Producto,
     TipoProducto,
     VarianteTalla,
@@ -26,7 +25,6 @@ from .models import (
 from .serializers_admin import (
     CombinacionColorAdminSerializer,
     ImagenAdminSerializer,
-    MarcaAdminSerializer,
     ProductoAdminSerializer,
     TipoProductoAdminSerializer,
     VarianteTallaAdminSerializer,
@@ -104,16 +102,9 @@ class TipoProductoAdminViewSet(_AdminViewSet):
 
 class ProductoAdminViewSet(_AdminViewSet):
     serializer_class = ProductoAdminSerializer
-    # `marca_slug` se conserva aquí solo como procedencia interna del panel;
-    # nunca se publica en la API ni en la UI del catálogo.
-    queryset = Producto.objects.select_related('tipo_producto', 'marca').prefetch_related(
+    queryset = Producto.objects.select_related('tipo_producto').prefetch_related(
         'combinaciones_color__imagenes', 'imagenes'
     )
-
-
-class MarcaAdminViewSet(_AdminViewSet):
-    serializer_class = MarcaAdminSerializer
-    queryset = Marca.objects.all()
 
 
 def _filtro_entero(queryset, request, parametro, campo):

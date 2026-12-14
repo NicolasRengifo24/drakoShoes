@@ -142,17 +142,6 @@ class CombinacionColorAdminSerializer(serializers.ModelSerializer):
 class ProductoAdminSerializer(_ValidacionModeloMixin, serializers.ModelSerializer):
     campos_excluidos = ('slug', 'marca')
 
-    # Uso INTERNO del panel: la marca es procedencia, no dato público.
-    # `marca`/`marca_logo` son solo lectura; la escritura usa `marca_slug`.
-    marca = serializers.CharField(source='marca.nombre', read_only=True)
-    marca_slug = serializers.SlugRelatedField(
-        source='marca',
-        slug_field='slug',
-        queryset=Marca.objects.all(),
-        required=False,
-        allow_null=True,
-    )
-    marca_logo = serializers.SerializerMethodField()
     imagen_principal = serializers.SerializerMethodField()
     combinaciones = CombinacionColorAdminSerializer(
         source='combinaciones_color', many=True, read_only=True
@@ -164,9 +153,6 @@ class ProductoAdminSerializer(_ValidacionModeloMixin, serializers.ModelSerialize
             'id',
             'tipo_producto',
             'nombre',
-            'marca',
-            'marca_slug',
-            'marca_logo',
             'slug',
             'imagen_principal',
             'descripcion',
@@ -181,13 +167,6 @@ class ProductoAdminSerializer(_ValidacionModeloMixin, serializers.ModelSerialize
         ]
         read_only_fields = ['creado', 'actualizado']
         extra_kwargs = {'slug': {'required': False, 'allow_blank': True, 'validators': []}}
-
-    def get_marca_logo(self, obj):
-        if not obj.marca_id or not obj.marca.logo:
-            return None
-        url = obj.marca.logo.url
-        request = self.context.get('request')
-        return request.build_absolute_uri(url) if request is not None else url
 
     def get_imagen_principal(self, obj):
         principal = next(
@@ -223,7 +202,7 @@ class ProductoAdminSerializer(_ValidacionModeloMixin, serializers.ModelSerialize
         instancia = self.instance
         nombre = attrs.get('nombre', instancia.nombre if instancia else '')
         if instancia is None:
-            # Alta: slug autogenerado desde nombre; marca interna determinística.
+            # Alta: slug autogenerado desde nombre; marca interna transparente.
             slug_enviado = str(attrs.get('slug') or '').strip()
             if slug_enviado:
                 attrs['slug'] = self._slug_unico(slug_enviado)
@@ -232,17 +211,13 @@ class ProductoAdminSerializer(_ValidacionModeloMixin, serializers.ModelSerialize
             if not attrs.get('marca'):
                 marca = Marca.objects.order_by('id').first()
                 if marca is None:
-                    raise serializers.ValidationError(
-                        {
-                            'marca_slug': (
-                                'No hay procedencias internas configuradas. '
-                                'Crea o importa al menos una marca interna antes de crear productos.'
-                            )
-                        }
+                    marca = Marca.objects.create(
+                        nombre='Sin marca',
+                        slug=self._slug_marca_unico('sin-marca'),
                     )
                 attrs['marca'] = marca
         else:
-            # Edición: conserva marca y slug existente; no se regenera desde nombre.
+            # Edici��n: conserva marca y slug existente; no se regenera desde nombre.
             if not attrs.get('marca'):
                 attrs['marca'] = instancia.marca
             if 'slug' in attrs:
@@ -258,6 +233,16 @@ class ProductoAdminSerializer(_ValidacionModeloMixin, serializers.ModelSerialize
                     slugify(nombre), instancia=instancia
                 )
         return super().validate(attrs)
+
+    def _slug_marca_unico(self, base):
+        base = (base or '')[:100].strip('-') or 'sin-marca'
+        slug = base
+        sufijo = 2
+        while Marca.objects.filter(slug=slug).exists():
+            cola = f'-{sufijo}'
+            slug = f'{base[: 100 - len(cola)].rstrip("-")}{cola}'
+            sufijo += 1
+        return slug
 
 
 class VarianteTallaAdminSerializer(serializers.ModelSerializer):
